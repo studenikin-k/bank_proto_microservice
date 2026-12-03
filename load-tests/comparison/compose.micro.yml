@@ -53,9 +53,14 @@ services:
     mem_limit: 512m
     logging: *logging
     labels: { org.bank.course.comparison: "1" }
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?use the comparison runner}
+    command:
+      - sh
+      - -ec
+      - exec docker-entrypoint.sh redis-server --save "" --appendonly no --requirepass "$$REDIS_PASSWORD"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -qx PONG"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -69,7 +74,7 @@ services:
       DEBUG_ADDR: ":6060"
       DATABASE_URL: postgres://auth_user:auth_password@postgres_auth:5432/auth_db?sslmode=disable
       DB_MAX_CONNS: "20"
-      JWT_SECRET: comparison-only-jwt-secret
+      JWT_SECRET: ${JWT_SECRET:?use the comparison runner}
       BCRYPT_COST: "10"
     depends_on:
       postgres_auth: { condition: service_healthy }
@@ -89,6 +94,7 @@ services:
       DB_MAX_CONNS: "32"
       DB_LOCK_TIMEOUT: 2s
       REDIS_ADDR: redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?use the comparison runner}
       CACHE_TTL: 300s
       ACCOUNT_OPENING_BALANCE: "20000.00"
       FEE_SWEEP_INTERVAL: 5s
@@ -132,7 +138,7 @@ services:
       RPC_GATEWAY_ACCOUNT_TOKEN: ${RPC_GATEWAY_ACCOUNT_TOKEN:?use the comparison runner}
       RPC_GATEWAY_TRANSACTION_TOKEN: ${RPC_GATEWAY_TRANSACTION_TOKEN:?use the comparison runner}
       DEBUG_ADDR: ":6060"
-      JWT_SECRET: comparison-only-jwt-secret
+      JWT_SECRET: ${JWT_SECRET:?use the comparison runner}
       AUTH_SERVICE_ADDR: auth:50051
       ACCOUNT_SERVICE_ADDR: account:50052
       TRANSACTION_SERVICE_ADDR: transaction:50053

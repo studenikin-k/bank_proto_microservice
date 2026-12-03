@@ -26,9 +26,10 @@ var (
 	cacheErrors = expvar.NewInt("cache_errors")
 )
 
-func NewRedisCache(addr string, ttl time.Duration) *RedisCache {
+func NewRedisCache(addr, password string, ttl time.Duration) *RedisCache {
 	client := redis.NewClient(&redis.Options{
 		Addr:         addr,
+		Password:     password,
 		DialTimeout:  2 * time.Second,
 		ReadTimeout:  500 * time.Millisecond,
 		WriteTimeout: 500 * time.Millisecond,

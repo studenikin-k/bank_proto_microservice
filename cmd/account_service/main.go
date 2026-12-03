@@ -21,7 +21,7 @@ func main() {
 	grpcAddr := utils.Env("GRPC_ADDR", ":50052")
 	utils.RunHealthcheckCommand(func() error { return utils.GRPCHealthcheck(grpcAddr) })
 
-	dbCfg := utils.PostgresFromEnv("postgres://account_user:account_password@localhost:5432/account_db?sslmode=disable")
+	dbCfg := utils.PostgresFromEnv()
 	redisAddr := utils.Env("REDIS_ADDR", "localhost:6379")
 	cacheTTL := utils.EnvDuration("CACHE_TTL", 30*time.Second) // 0 — кеш выключен
 	sweepInterval := utils.EnvDuration("FEE_SWEEP_INTERVAL", 5*time.Second)
@@ -42,7 +42,7 @@ func main() {
 
 	var redisCache *cache.RedisCache
 	if cacheTTL > 0 {
-		redisCache = cache.NewRedisCache(redisAddr, cacheTTL)
+		redisCache = cache.NewRedisCache(redisAddr, utils.RequireSecret("REDIS_PASSWORD"), cacheTTL)
 		defer redisCache.Close()
 		if err := redisCache.Ping(startCtx); err != nil {
 			slog.Warn("Redis недоступен: запросы будут идти в БД, пока он не появится", "addr", redisAddr, "err", err)

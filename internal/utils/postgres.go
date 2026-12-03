@@ -41,9 +41,13 @@ type PostgresConfig struct {
 }
 
 // PostgresFromEnv читает DATABASE_URL, DB_MAX_CONNS, DB_STATEMENT_TIMEOUT, DB_LOCK_TIMEOUT.
-func PostgresFromEnv(defaultURL string) PostgresConfig {
+func PostgresFromEnv() PostgresConfig {
+	url := Env("DATABASE_URL", "")
+	if url == "" {
+		Fatal("требуется DATABASE_URL")
+	}
 	return PostgresConfig{
-		URL:              Env("DATABASE_URL", defaultURL),
+		URL:              url,
 		MaxConns:         int32(EnvInt("DB_MAX_CONNS", 20)),
 		StatementTimeout: EnvDuration("DB_STATEMENT_TIMEOUT", 5*time.Second),
 		LockTimeout:      EnvDuration("DB_LOCK_TIMEOUT", 2*time.Second),

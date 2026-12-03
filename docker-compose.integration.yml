@@ -1,0 +1,6 @@
+# Opt in only for local integration tests that run outside Docker.
+services:
+  postgres_accounts:
+    ports: ["127.0.0.1:5432:5432"]
+  postgres_transactions:
+    ports: ["127.0.0.1:5433:5432"]

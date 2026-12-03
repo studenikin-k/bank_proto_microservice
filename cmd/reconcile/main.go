@@ -52,13 +52,14 @@ func (r *report) violation(kind, id string) {
 }
 
 func main() {
-	accURL := flag.String("accounts", utils.Env("ACCOUNT_DATABASE_URL",
-		"postgres://account_user:account_password@localhost:5432/account_db?sslmode=disable"), "БД счетов")
-	txURL := flag.String("transactions", utils.Env("TX_DATABASE_URL",
-		"postgres://tx_user:tx_password@localhost:5433/tx_db?sslmode=disable"), "БД транзакций")
+	accURL := flag.String("accounts", utils.Env("ACCOUNT_DATABASE_URL", ""), "БД счетов")
+	txURL := flag.String("transactions", utils.Env("TX_DATABASE_URL", ""), "БД транзакций")
 	grace := flag.Duration("pending-grace", time.Minute,
 		"pending-записи моложе этого возраста не считаются зависшими (их ещё доводит recovery)")
 	flag.Parse()
+	if *accURL == "" || *txURL == "" {
+		fail("задайте ACCOUNT_DATABASE_URL и TX_DATABASE_URL или флаги -accounts и -transactions")
+	}
 
 	ctx := context.Background()
 	acc, err := pgx.Connect(ctx, *accURL)

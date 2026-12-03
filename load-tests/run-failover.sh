@@ -85,5 +85,5 @@ echo "Посекундная лента: $OUT_DIR/timeline.csv"
 if [ "$TARGET" != gateway ]; then
     echo "Ждём recovery-воркер (RECOVERY_AGE 30s + интервал) и сверяем БД..."
     sleep 45
-    go run ./cmd/reconcile 2>&1 | tee "$OUT_DIR/reconcile.txt"
+    make reconcile 2>&1 | tee "$OUT_DIR/reconcile.txt"
 fi

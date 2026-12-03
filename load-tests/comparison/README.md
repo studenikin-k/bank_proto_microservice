@@ -4,7 +4,7 @@
 
 Один и тот же k6-код обращается к общему HTTP API монолита и микросервисов.
 Нагрузочные замеры готовятся для самостоятельного запуска в WSL.
-Код банковских приложений и их обычные docker-compose.yml не изменены.
+Сравнительный Compose поднимает отдельные хранилища и публикует только HTTP на localhost. Раннеры генерируют секреты gRPC, JWT и Redis для запуска и удаляют их значения из сохранённой конфигурации и метаданных контейнеров.
 
 ## Сначала: общий smoke
 
@@ -234,6 +234,7 @@ CPU/RAM/PG raw telemetry собирается во время setup, прогр�
 ```bash
 export MONOLITH_DIR=/home/basybemoog/golang_projects/bank-prototype
 export COMPARISON_DIR=/home/basybemoog/bank_proto_microservice/load-tests/comparison
+source "$COMPARISON_DIR/secrets.sh"
 docker compose -p bank-course-comparison \
   -f "$COMPARISON_DIR/compose.mono.yml" -f "$COMPARISON_DIR/compose.micro.yml" \
   down --volumes --remove-orphans

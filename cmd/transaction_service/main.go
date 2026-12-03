@@ -21,7 +21,7 @@ func main() {
 	grpcAddr := utils.Env("GRPC_ADDR", ":50053")
 	utils.RunHealthcheckCommand(func() error { return utils.GRPCHealthcheck(grpcAddr) })
 
-	dbCfg := utils.PostgresFromEnv("postgres://tx_user:tx_password@localhost:5433/tx_db?sslmode=disable")
+	dbCfg := utils.PostgresFromEnv()
 	accountAddr := utils.Env("ACCOUNT_SERVICE_ADDR", "localhost:50052")
 	callTimeout := utils.EnvDuration("ACCOUNT_CALL_TIMEOUT", 3*time.Second)
 	recoveryInterval := utils.EnvDuration("RECOVERY_INTERVAL", 5*time.Second)

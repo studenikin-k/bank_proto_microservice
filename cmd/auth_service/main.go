@@ -21,8 +21,8 @@ func main() {
 	grpcAddr := utils.Env("GRPC_ADDR", ":50051")
 	utils.RunHealthcheckCommand(func() error { return utils.GRPCHealthcheck(grpcAddr) })
 
-	dbCfg := utils.PostgresFromEnv("postgres://auth_user:auth_password@localhost:5431/auth_db?sslmode=disable")
-	jwtSecret := utils.Env("JWT_SECRET", "dev-only-jwt-secret-change-me")
+	dbCfg := utils.PostgresFromEnv()
+	jwtSecret := utils.RequireSecret("JWT_SECRET")
 	jwtTTL := utils.EnvDuration("JWT_TTL", 24*time.Hour)
 	bcryptCost := utils.EnvInt("BCRYPT_COST", bcrypt.DefaultCost)
 	if bcryptCost < bcrypt.MinCost || bcryptCost > bcrypt.MaxCost {

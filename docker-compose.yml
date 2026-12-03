@@ -31,8 +31,10 @@ services:
   # ---------- Хранилища ----------
   postgres_auth:
     <<: *postgres
-    environment: { POSTGRES_USER: auth_user, POSTGRES_PASSWORD: auth_password, POSTGRES_DB: auth_db }
-    ports: ["5431:5432"]
+    environment:
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?run make init-secrets}
+      POSTGRES_DB: auth_db
     cpus: ${PG_CPUS:-2}
     volumes:
       - auth_pgdata:/var/lib/postgresql/data
@@ -40,8 +42,10 @@ services:
 
   postgres_accounts:
     <<: *postgres
-    environment: { POSTGRES_USER: account_user, POSTGRES_PASSWORD: account_password, POSTGRES_DB: account_db }
-    ports: ["5432:5432"]
+    environment:
+      POSTGRES_USER: account_user
+      POSTGRES_PASSWORD: ${ACCOUNT_DB_PASSWORD:?run make init-secrets}
+      POSTGRES_DB: account_db
     cpus: ${PG_CPUS:-2}
     volumes:
       - account_pgdata:/var/lib/postgresql/data
@@ -49,8 +53,10 @@ services:
 
   postgres_transactions:
     <<: *postgres
-    environment: { POSTGRES_USER: tx_user, POSTGRES_PASSWORD: tx_password, POSTGRES_DB: tx_db }
-    ports: ["5433:5432"]
+    environment:
+      POSTGRES_USER: tx_user
+      POSTGRES_PASSWORD: ${TX_DB_PASSWORD:?run make init-secrets}
+      POSTGRES_DB: tx_db
     cpus: ${PG_CPUS:-2}
     volumes:
       - tx_pgdata:/var/lib/postgresql/data
@@ -59,10 +65,15 @@ services:
   redis:
     image: redis:7.4-alpine
     restart: unless-stopped
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?run make init-secrets}
+    command:
+      - sh
+      - -ec
+      - exec docker-entrypoint.sh redis-server --save "" --appendonly no --requirepass "$$REDIS_PASSWORD"
     cpus: ${REDIS_CPUS:-1}
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -qx PONG"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -76,9 +87,9 @@ services:
       GRPC_ADDR: ":50051"
       RPC_GATEWAY_AUTH_TOKEN: ${RPC_GATEWAY_AUTH_TOKEN:?run make init-secrets}
       DEBUG_ADDR: ":6060"
-      DATABASE_URL: postgres://auth_user:auth_password@postgres_auth:5432/auth_db?sslmode=disable
+      DATABASE_URL: postgres://auth_user:${AUTH_DB_PASSWORD:?run make init-secrets}@postgres_auth:5432/auth_db?sslmode=disable
       DB_MAX_CONNS: ${AUTH_DB_MAX_CONNS:-20}
-      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me}
+      JWT_SECRET: ${JWT_SECRET:?run make init-secrets}
       BCRYPT_COST: ${BCRYPT_COST:-10}
     cpus: ${AUTH_CPUS:-2}
     depends_on:
@@ -98,10 +109,11 @@ services:
       RPC_GATEWAY_ACCOUNT_TOKEN: ${RPC_GATEWAY_ACCOUNT_TOKEN:?run make init-secrets}
       RPC_TRANSACTION_ACCOUNT_TOKEN: ${RPC_TRANSACTION_ACCOUNT_TOKEN:?run make init-secrets}
       DEBUG_ADDR: ":6060"
-      DATABASE_URL: postgres://account_user:account_password@postgres_accounts:5432/account_db?sslmode=disable
+      DATABASE_URL: postgres://account_user:${ACCOUNT_DB_PASSWORD:?run make init-secrets}@postgres_accounts:5432/account_db?sslmode=disable
       DB_MAX_CONNS: ${ACCOUNT_DB_MAX_CONNS:-32}
       DB_LOCK_TIMEOUT: ${ACCOUNT_DB_LOCK_TIMEOUT:-2s}
       REDIS_ADDR: redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?run make init-secrets}
       CACHE_TTL: ${CACHE_TTL:-30s}
       ACCOUNT_OPENING_BALANCE: ${ACCOUNT_OPENING_BALANCE:-20000.00}
       FEE_SWEEP_INTERVAL: ${FEE_SWEEP_INTERVAL:-5s}
@@ -122,7 +134,7 @@ services:
       RPC_GATEWAY_TRANSACTION_TOKEN: ${RPC_GATEWAY_TRANSACTION_TOKEN:?run make init-secrets}
       RPC_TRANSACTION_ACCOUNT_TOKEN: ${RPC_TRANSACTION_ACCOUNT_TOKEN:?run make init-secrets}
       DEBUG_ADDR: ":6060"
-      DATABASE_URL: postgres://tx_user:tx_password@postgres_transactions:5432/tx_db?sslmode=disable
+      DATABASE_URL: postgres://tx_user:${TX_DB_PASSWORD:?run make init-secrets}@postgres_transactions:5432/tx_db?sslmode=disable
       DB_MAX_CONNS: ${TX_DB_MAX_CONNS:-32}
       ACCOUNT_SERVICE_ADDR: account:50052
       ACCOUNT_CALL_TIMEOUT: ${ACCOUNT_CALL_TIMEOUT:-3s}
@@ -149,7 +161,7 @@ services:
       RPC_GATEWAY_ACCOUNT_TOKEN: ${RPC_GATEWAY_ACCOUNT_TOKEN:?run make init-secrets}
       RPC_GATEWAY_TRANSACTION_TOKEN: ${RPC_GATEWAY_TRANSACTION_TOKEN:?run make init-secrets}
       DEBUG_ADDR: ":6060"
-      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me}
+      JWT_SECRET: ${JWT_SECRET:?run make init-secrets}
       AUTH_SERVICE_ADDR: auth:50051
       ACCOUNT_SERVICE_ADDR: account:50052
       TRANSACTION_SERVICE_ADDR: transaction:50053
@@ -187,6 +199,15 @@ services:
     depends_on:
       gateway: { condition: service_healthy }
       gateway-extra: { condition: service_healthy, required: false }
+
+  reconcile:
+    <<: *go-service
+    profiles: ["tools"]
+    restart: "no"
+    command: ["/app/reconcile"]
+    environment:
+      ACCOUNT_DATABASE_URL: postgres://account_user:${ACCOUNT_DB_PASSWORD:?run make init-secrets}@postgres_accounts:5432/account_db?sslmode=disable
+      TX_DATABASE_URL: postgres://tx_user:${TX_DB_PASSWORD:?run make init-secrets}@postgres_transactions:5432/tx_db?sslmode=disable
 
 volumes:
   auth_pgdata:

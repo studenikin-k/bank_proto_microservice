@@ -21,7 +21,7 @@ func main() {
 	port := strings.TrimPrefix(utils.Env("PORT", "8080"), ":")
 	utils.RunHealthcheckCommand(func() error { return httpHealthcheck("http://127.0.0.1:" + port + "/health") })
 
-	jwtSecret := utils.Env("JWT_SECRET", "dev-only-jwt-secret-change-me")
+	jwtSecret := utils.RequireSecret("JWT_SECRET")
 	authAddr := utils.Env("AUTH_SERVICE_ADDR", "localhost:50051")
 	accountAddr := utils.Env("ACCOUNT_SERVICE_ADDR", "localhost:50052")
 	txAddr := utils.Env("TRANSACTION_SERVICE_ADDR", "localhost:50053")

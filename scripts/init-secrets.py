@@ -8,6 +8,11 @@ import secrets
 from pathlib import Path
 
 KEYS = (
+    "JWT_SECRET",
+    "AUTH_DB_PASSWORD",
+    "ACCOUNT_DB_PASSWORD",
+    "TX_DB_PASSWORD",
+    "REDIS_PASSWORD",
     "RPC_GATEWAY_AUTH_TOKEN",
     "RPC_GATEWAY_ACCOUNT_TOKEN",
     "RPC_GATEWAY_TRANSACTION_TOKEN",

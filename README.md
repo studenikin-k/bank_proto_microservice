@@ -98,16 +98,28 @@ make logs
 `ACCOUNT_DB_LOCK_TIMEOUT`), `CACHE_TTL` (`0` выключает кеш), `LOG_LEVEL`
 (`debug` — лог каждого запроса).
 
-Обычный Compose публикует HTTP только на "127.0.0.1". Внутренние gRPC и Redis не публикуются. У каждого направления gRPC свой токен: Gateway → Auth, Gateway → Account, Gateway → Transaction и Transaction → Account. Account разрешает шлюзу операции со счетами, а Transaction — чтение списка счетов и внутренние шаги перевода. Для ручного запуска передайте соответствующие токены через окружение.
+Обычный Compose привязывает HTTP к localhost. gRPC, PostgreSQL и Redis доступны только внутри сети Compose. У каждого направления gRPC свой токен: Gateway → Auth, Gateway → Account, Gateway → Transaction и Transaction → Account. Account разрешает шлюзу операции со счетами, а Transaction — чтение списка счетов и внутренние шаги перевода. Для ручного запуска передайте соответствующие токены через окружение.
 
-Сервисы можно запускать и без Docker (`go run ./cmd/<service>`): значения по умолчанию
-указывают на `localhost` и порты БД из docker-compose.
+JWT, пароли трёх PostgreSQL, пароль Redis и четыре токена gRPC хранятся в локальном .env с правами 0600. Генератор не перезаписывает существующие значения. Для ручного запуска Go-сервиса нужно явно передать его секреты и DATABASE_URL. Сравнительные раннеры создают отдельные токены, JWT и пароль Redis для своего запуска.
+
+Если данные были созданы старым Compose, PostgreSQL сохранит прежние пароли в томах. Чтобы перейти на новые с сохранением данных, выполните:
+
+```bash
+make init-secrets
+make down
+docker compose up -d --wait postgres_auth postgres_accounts postgres_transactions
+make rotate-db-passwords
+make up
+```
+
+Транспорт обычного стенда рассчитан на локальное использование. gRPC-токены подтверждают вызывающий сервис, TLS пока не настроен.
 
 ## Тесты
 
 ```bash
 make test               # юнит-тесты с -race
-make test-integration   # + интеграционные тесты на БД стенда (нужен make up)
+make up-integration     # запускает стенд с двумя портами PostgreSQL на localhost
+make test-integration   # Go-тесты во временных схемах этих БД
 ```
 
 Интеграционные тесты работают во временных схемах PostgreSQL и не трогают данные стенда.

@@ -1,5 +1,7 @@
 # Source once before using Compose. Use independent credentials for this run.
 comparison_secret_keys=(
+    JWT_SECRET
+    REDIS_PASSWORD
     RPC_GATEWAY_AUTH_TOKEN
     RPC_GATEWAY_ACCOUNT_TOKEN
     RPC_GATEWAY_TRANSACTION_TOKEN

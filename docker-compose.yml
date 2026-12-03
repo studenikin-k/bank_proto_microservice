@@ -60,7 +60,6 @@ services:
     image: redis:7.4-alpine
     restart: unless-stopped
     command: ["redis-server", "--save", "", "--appendonly", "no"]
-    ports: ["6379:6379"]
     cpus: ${REDIS_CPUS:-1}
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -75,12 +74,12 @@ services:
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       GRPC_ADDR: ":50051"
+      RPC_GATEWAY_AUTH_TOKEN: ${RPC_GATEWAY_AUTH_TOKEN:?run make init-secrets}
       DEBUG_ADDR: ":6060"
       DATABASE_URL: postgres://auth_user:auth_password@postgres_auth:5432/auth_db?sslmode=disable
       DB_MAX_CONNS: ${AUTH_DB_MAX_CONNS:-20}
       JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me}
       BCRYPT_COST: ${BCRYPT_COST:-10}
-    ports: ["50051:50051"]
     cpus: ${AUTH_CPUS:-2}
     depends_on:
       postgres_auth: { condition: service_healthy }
@@ -96,6 +95,8 @@ services:
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       GRPC_ADDR: ":50052"
+      RPC_GATEWAY_ACCOUNT_TOKEN: ${RPC_GATEWAY_ACCOUNT_TOKEN:?run make init-secrets}
+      RPC_TRANSACTION_ACCOUNT_TOKEN: ${RPC_TRANSACTION_ACCOUNT_TOKEN:?run make init-secrets}
       DEBUG_ADDR: ":6060"
       DATABASE_URL: postgres://account_user:account_password@postgres_accounts:5432/account_db?sslmode=disable
       DB_MAX_CONNS: ${ACCOUNT_DB_MAX_CONNS:-32}
@@ -104,7 +105,6 @@ services:
       CACHE_TTL: ${CACHE_TTL:-30s}
       ACCOUNT_OPENING_BALANCE: ${ACCOUNT_OPENING_BALANCE:-20000.00}
       FEE_SWEEP_INTERVAL: ${FEE_SWEEP_INTERVAL:-5s}
-    ports: ["50052:50052"]
     cpus: ${ACCOUNT_CPUS:-2}
     depends_on:
       postgres_accounts: { condition: service_healthy }
@@ -119,6 +119,8 @@ services:
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       GRPC_ADDR: ":50053"
+      RPC_GATEWAY_TRANSACTION_TOKEN: ${RPC_GATEWAY_TRANSACTION_TOKEN:?run make init-secrets}
+      RPC_TRANSACTION_ACCOUNT_TOKEN: ${RPC_TRANSACTION_ACCOUNT_TOKEN:?run make init-secrets}
       DEBUG_ADDR: ":6060"
       DATABASE_URL: postgres://tx_user:tx_password@postgres_transactions:5432/tx_db?sslmode=disable
       DB_MAX_CONNS: ${TX_DB_MAX_CONNS:-32}
@@ -128,7 +130,6 @@ services:
       RECOVERY_AGE: ${RECOVERY_AGE:-30s}
       WORKER_COUNT: ${WORKER_COUNT:-100}
       WORKER_QUEUE_SIZE: ${WORKER_QUEUE_SIZE:-1000}
-    ports: ["50053:50053"]
     cpus: ${TRANSACTION_CPUS:-2}
     depends_on:
       postgres_transactions: { condition: service_healthy }
@@ -144,13 +145,16 @@ services:
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       PORT: "8080"
+      RPC_GATEWAY_AUTH_TOKEN: ${RPC_GATEWAY_AUTH_TOKEN:?run make init-secrets}
+      RPC_GATEWAY_ACCOUNT_TOKEN: ${RPC_GATEWAY_ACCOUNT_TOKEN:?run make init-secrets}
+      RPC_GATEWAY_TRANSACTION_TOKEN: ${RPC_GATEWAY_TRANSACTION_TOKEN:?run make init-secrets}
       DEBUG_ADDR: ":6060"
       JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me}
       AUTH_SERVICE_ADDR: auth:50051
       ACCOUNT_SERVICE_ADDR: account:50052
       TRANSACTION_SERVICE_ADDR: transaction:50053
       REQUEST_TIMEOUT: ${REQUEST_TIMEOUT:-5s}
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
     cpus: ${GATEWAY_CPUS:-2}
     # Все реплики шлюза отвечают на общее DNS-имя gateway-pool — его балансирует nginx.
     networks:
@@ -176,7 +180,7 @@ services:
   nginx:
     image: nginx:alpine
     restart: unless-stopped
-    ports: ["80:80"]
+    ports: ["127.0.0.1:80:80"]
     cpus: ${NGINX_CPUS:-1}
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro

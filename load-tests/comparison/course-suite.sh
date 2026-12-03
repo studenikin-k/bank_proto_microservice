@@ -22,6 +22,7 @@ PLAN
     exit
 fi
 for command in docker k6 python3 curl git tar; do command -v "$command" >/dev/null || { echo "Missing: $command"; exit 2; }; done
+source "$DIR/secrets.sh"
 PROJECT=bank-course-comparison
 BASE_URL=http://127.0.0.1:18080
 ALLOW_STALE_READS="${ALLOW_STALE_READS:-0}"
@@ -153,7 +154,7 @@ capture_containers() {
     local ids
     ids="$(dc ps -aq)"
     [[ -n "$ids" ]] || return 2
-    docker inspect $ids > "$1/containers.json"
+    docker inspect $ids | redact_comparison_secrets > "$1/containers.json"
     python3 - "$1/containers.json" "$1/images.json" <<'PY'
 import json,subprocess,sys
 containers=json.load(open(sys.argv[1]))
@@ -222,7 +223,7 @@ run_block() {
     PROFILE="$DIR/compose.$TARGET.yml"
     BLOCK="$SUITE/$TARGET-r$repeat"
     mkdir -p "$BLOCK"
-    dc config > "$BLOCK/compose-resolved.yml"
+    dc config | redact_comparison_secrets > "$BLOCK/compose-resolved.yml"
     FRESH=unknown
     run_case smoke 500
     for rate in 500 750 1000 1500 2500 3000 3500; do run_case capacity "$rate"; done

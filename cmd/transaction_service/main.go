@@ -46,7 +46,7 @@ func main() {
 	defer pool.Close()
 	utils.PublishPoolStats("transactions", pool)
 
-	accountConn, err := utils.DialGRPC(accountAddr)
+	accountConn, err := utils.DialGRPC(accountAddr, utils.RequireSecret("RPC_TRANSACTION_ACCOUNT_TOKEN"))
 	if err != nil {
 		utils.Fatal("некорректный адрес Account Service", "addr", accountAddr, "err", err)
 	}
@@ -62,7 +62,15 @@ func main() {
 		service.Config{AccountCallTimeout: callTimeout},
 	)
 
-	server, health := utils.NewGRPCServer()
+	server, health := utils.NewGRPCServer(utils.RPCPeer{
+		Token: utils.RequireSecret("RPC_GATEWAY_TRANSACTION_TOKEN"),
+		Methods: []string{
+			transactionpb.TransactionService_CreateTransaction_FullMethodName,
+			transactionpb.TransactionService_CreateTransactionAsync_FullMethodName,
+			transactionpb.TransactionService_GetHistory_FullMethodName,
+			transactionpb.TransactionService_GetByID_FullMethodName,
+		},
+	})
 	transactionpb.RegisterTransactionServiceServer(server, grpcHandler.NewTransactionServer(svc))
 
 	listener, err := net.Listen("tcp", grpcAddr)

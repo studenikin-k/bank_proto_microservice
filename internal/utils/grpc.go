@@ -26,8 +26,23 @@ const defaultServerTimeout = 10 * time.Second
 
 // NewGRPCServer создаёт gRPC-сервер с перехватчиками (восстановление после паники,
 // дедлайн по умолчанию, метрики, debug-лог) и стандартным health-сервисом.
-func NewGRPCServer() (*grpc.Server, *health.Server) {
-	srv := grpc.NewServer(grpc.ChainUnaryInterceptor(recoverInterceptor, observeInterceptor))
+func NewGRPCServer(peers ...RPCPeer) (*grpc.Server, *health.Server) {
+	auth := func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		if err := authorizeRPC(ctx, info.FullMethod, peers); err != nil {
+			return nil, err
+		}
+		return handler(ctx, req)
+	}
+	streamAuth := func(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+		if err := authorizeRPC(stream.Context(), info.FullMethod, peers); err != nil {
+			return err
+		}
+		return handler(srv, stream)
+	}
+	srv := grpc.NewServer(
+		grpc.ChainUnaryInterceptor(recoverInterceptor, observeInterceptor, auth),
+		grpc.StreamInterceptor(streamAuth),
+	)
 	hs := health.NewServer()
 	healthpb.RegisterHealthServer(srv, hs)
 	return srv, hs
@@ -72,8 +87,9 @@ func observeInterceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo
 // WithDisableServiceConfig запрещает DNS-резолверу искать TXT-запись _grpc_config.<host>:
 // DNS docker-compose пересылает такой запрос наружу, он висит 5 секунд, и первый вызов
 // каждого сервиса упирался в таймаут. Политика балансировки задаётся здесь, в коде.
-func DialGRPC(target string) (*grpc.ClientConn, error) {
+func DialGRPC(target, token string) (*grpc.ClientConn, error) {
 	return grpc.NewClient(target,
+		grpc.WithUnaryInterceptor(RPCClientAuth(token)),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDisableServiceConfig(),
 		grpc.WithDefaultServiceConfig(`{"loadBalancingConfig":[{"round_robin":{}}]}`),

@@ -84,6 +84,7 @@ Go, gRPC, PostgreSQL (отдельная БД на сервис), Redis, nginx, 
 ## Запуск
 
 ```bash
+make init-secrets  # один раз создаёт недостающие секреты в локальном .env
 make up        # стенд с одной репликой шлюза: nginx на :80, шлюз напрямую на :8080
 make up-lb     # то же, но 4 реплики шлюза за nginx (GATEWAY_EXTRA_REPLICAS=3)
 make down      # остановить (данные БД сохраняются)
@@ -96,6 +97,8 @@ make logs
 соединений (`*_DB_MAX_CONNS`), таймауты (`REQUEST_TIMEOUT`, `ACCOUNT_CALL_TIMEOUT`,
 `ACCOUNT_DB_LOCK_TIMEOUT`), `CACHE_TTL` (`0` выключает кеш), `LOG_LEVEL`
 (`debug` — лог каждого запроса).
+
+Обычный Compose публикует HTTP только на "127.0.0.1". Внутренние gRPC и Redis не публикуются. У каждого направления gRPC свой токен: Gateway → Auth, Gateway → Account, Gateway → Transaction и Transaction → Account. Account разрешает шлюзу операции со счетами, а Transaction — чтение списка счетов и внутренние шаги перевода. Для ручного запуска передайте соответствующие токены через окружение.
 
 Сервисы можно запускать и без Docker (`go run ./cmd/<service>`): значения по умолчанию
 указывают на `localhost` и порты БД из docker-compose.

@@ -1,6 +1,10 @@
-.PHONY: proto build test test-integration up up-lb down reset logs reconcile smoke capacity
+.PHONY: init-secrets proto build test test-integration up up-lb down reset logs reconcile smoke capacity
 
+.DEFAULT_GOAL := proto
 PROTO_DIR = proto
+
+init-secrets:
+	python3 scripts/init-secrets.py
 
 # Интеграционные тесты создают во временных схемах собственные таблицы,
 # поэтому им подходят базы запущенного docker-compose.

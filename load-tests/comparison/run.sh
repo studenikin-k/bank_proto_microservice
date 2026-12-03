@@ -10,6 +10,7 @@ WORKLOAD="${2:-mixed}"
 case "$TARGET" in mono|micro) ;; *) echo "Usage: bash run.sh mono|micro smoke|read|transfer|mixed|hot"; exit 2;; esac
 case "$WORKLOAD" in smoke|read|transfer|mixed|hot) ;; *) echo "Unsupported workload"; exit 2;; esac
 for command in docker k6 python3 curl git tar; do command -v "$command" >/dev/null || { echo "Missing: $command"; exit 2; }; done
+source "$DIR/secrets.sh"
 PROFILE="$DIR/compose.$TARGET.yml"
 PROJECT=bank-course-comparison
 BASE_URL=http://127.0.0.1:18080
@@ -70,7 +71,7 @@ interrupt() {
     exit 130
 }
 trap interrupt INT TERM
-dc config > "$OUT/compose-resolved.yml"
+dc config | redact_comparison_secrets > "$OUT/compose-resolved.yml"
 dc build > "$OUT/build.log" 2>&1 || { echo "Build failed: $OUT/build.log"; exit 2; }
 k6 version > "$OUT/k6-version.txt"
 docker compose version > "$OUT/compose-version.txt"
@@ -107,7 +108,7 @@ capture_containers() {
     ids="$(dc ps -aq)"
     [[ -n "$ids" ]] || return 2
     # IDs are returned by Docker, never shell text from user input.
-    docker inspect $ids > "$1/containers.json"
+    docker inspect $ids | redact_comparison_secrets > "$1/containers.json"
     python3 - "$1/containers.json" "$1/images.json" <<'PY'
 import json,subprocess,sys
 containers=json.load(open(sys.argv[1]))

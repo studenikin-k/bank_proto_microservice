@@ -29,17 +29,17 @@ func main() {
 	// перевода успел определиться до того, как шлюз ответит клиенту таймаутом.
 	requestTimeout := utils.EnvDuration("REQUEST_TIMEOUT", 5*time.Second)
 
-	authConn, err := utils.DialGRPC(authAddr)
+	authConn, err := utils.DialGRPC(authAddr, utils.RequireSecret("RPC_GATEWAY_AUTH_TOKEN"))
 	if err != nil {
 		utils.Fatal("некорректный адрес Auth Service", "addr", authAddr, "err", err)
 	}
 	defer authConn.Close()
-	accountConn, err := utils.DialGRPC(accountAddr)
+	accountConn, err := utils.DialGRPC(accountAddr, utils.RequireSecret("RPC_GATEWAY_ACCOUNT_TOKEN"))
 	if err != nil {
 		utils.Fatal("некорректный адрес Account Service", "addr", accountAddr, "err", err)
 	}
 	defer accountConn.Close()
-	txConn, err := utils.DialGRPC(txAddr)
+	txConn, err := utils.DialGRPC(txAddr, utils.RequireSecret("RPC_GATEWAY_TRANSACTION_TOKEN"))
 	if err != nil {
 		utils.Fatal("некорректный адрес Transaction Service", "addr", txAddr, "err", err)
 	}

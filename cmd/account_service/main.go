@@ -50,7 +50,22 @@ func main() {
 	}
 
 	svc := service.NewAccountService(repository.NewAccountRepository(pool), redisCache, openingBalance)
-	server, health := utils.NewGRPCServer()
+	server, health := utils.NewGRPCServer(utils.RPCPeer{
+		Token: utils.RequireSecret("RPC_GATEWAY_ACCOUNT_TOKEN"),
+		Methods: []string{
+			accountpb.AccountService_CreateAccount_FullMethodName,
+			accountpb.AccountService_GetAccount_FullMethodName,
+			accountpb.AccountService_GetUserAccounts_FullMethodName,
+			accountpb.AccountService_DeleteAccount_FullMethodName,
+		},
+	}, utils.RPCPeer{
+		Token: utils.RequireSecret("RPC_TRANSACTION_ACCOUNT_TOKEN"),
+		Methods: []string{
+			accountpb.AccountService_GetUserAccounts_FullMethodName,
+			accountpb.AccountService_ApplyTransfer_FullMethodName,
+			accountpb.AccountService_ResolveTransfer_FullMethodName,
+		},
+	})
 	accountpb.RegisterAccountServiceServer(server, grpcHandler.NewAccountServer(svc))
 
 	listener, err := net.Listen("tcp", grpcAddr)

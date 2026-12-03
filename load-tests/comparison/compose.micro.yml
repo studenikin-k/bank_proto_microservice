@@ -65,6 +65,7 @@ services:
     environment:
       LOG_LEVEL: warn
       GRPC_ADDR: ":50051"
+      RPC_GATEWAY_AUTH_TOKEN: ${RPC_GATEWAY_AUTH_TOKEN:?use the comparison runner}
       DEBUG_ADDR: ":6060"
       DATABASE_URL: postgres://auth_user:auth_password@postgres_auth:5432/auth_db?sslmode=disable
       DB_MAX_CONNS: "20"
@@ -81,6 +82,8 @@ services:
     environment:
       LOG_LEVEL: warn
       GRPC_ADDR: ":50052"
+      RPC_GATEWAY_ACCOUNT_TOKEN: ${RPC_GATEWAY_ACCOUNT_TOKEN:?use the comparison runner}
+      RPC_TRANSACTION_ACCOUNT_TOKEN: ${RPC_TRANSACTION_ACCOUNT_TOKEN:?use the comparison runner}
       DEBUG_ADDR: ":6060"
       DATABASE_URL: postgres://account_user:account_password@postgres_accounts:5432/account_db?sslmode=disable
       DB_MAX_CONNS: "32"
@@ -101,6 +104,8 @@ services:
     environment:
       LOG_LEVEL: warn
       GRPC_ADDR: ":50053"
+      RPC_GATEWAY_TRANSACTION_TOKEN: ${RPC_GATEWAY_TRANSACTION_TOKEN:?use the comparison runner}
+      RPC_TRANSACTION_ACCOUNT_TOKEN: ${RPC_TRANSACTION_ACCOUNT_TOKEN:?use the comparison runner}
       DEBUG_ADDR: ":6060"
       DATABASE_URL: postgres://tx_user:tx_password@postgres_transactions:5432/tx_db?sslmode=disable
       DB_MAX_CONNS: "32"
@@ -123,6 +128,9 @@ services:
     environment:
       LOG_LEVEL: warn
       PORT: "8080"
+      RPC_GATEWAY_AUTH_TOKEN: ${RPC_GATEWAY_AUTH_TOKEN:?use the comparison runner}
+      RPC_GATEWAY_ACCOUNT_TOKEN: ${RPC_GATEWAY_ACCOUNT_TOKEN:?use the comparison runner}
+      RPC_GATEWAY_TRANSACTION_TOKEN: ${RPC_GATEWAY_TRANSACTION_TOKEN:?use the comparison runner}
       DEBUG_ADDR: ":6060"
       JWT_SECRET: comparison-only-jwt-secret
       AUTH_SERVICE_ADDR: auth:50051

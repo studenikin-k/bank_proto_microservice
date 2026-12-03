@@ -40,7 +40,14 @@ func main() {
 	utils.PublishPoolStats("users", pool)
 
 	authSvc := service.NewAuthService(jwtSecret, jwtTTL, bcryptCost)
-	server, health := utils.NewGRPCServer()
+	server, health := utils.NewGRPCServer(utils.RPCPeer{
+		Token: utils.RequireSecret("RPC_GATEWAY_AUTH_TOKEN"),
+		Methods: []string{
+			authpb.AuthService_Register_FullMethodName,
+			authpb.AuthService_Login_FullMethodName,
+			authpb.AuthService_DeleteUser_FullMethodName,
+		},
+	})
 	authpb.RegisterAuthServiceServer(server, grpcHandler.NewAuthServer(authSvc, repository.NewUserRepository(pool)))
 
 	listener, err := net.Listen("tcp", grpcAddr)

@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"encoding/hex"
 	"os"
 	"strconv"
 	"time"
@@ -41,4 +42,16 @@ func EnvDuration(key string, def time.Duration) time.Duration {
 		Fatal("некорректное значение переменной окружения", "key", key, "value", v)
 	}
 	return d
+}
+
+// RequireSecret accepts a 32-byte secret encoded as 64 hexadecimal characters.
+func RequireSecret(key string) string {
+	value := os.Getenv(key)
+	if len(value) != 64 {
+		Fatal("требуется секрет из 64 шестнадцатеричных символов", "key", key)
+	}
+	if _, err := hex.DecodeString(value); err != nil {
+		Fatal("требуется секрет из 64 шестнадцатеричных символов", "key", key)
+	}
+	return value
 }

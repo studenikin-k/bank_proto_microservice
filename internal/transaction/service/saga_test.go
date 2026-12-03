@@ -100,14 +100,20 @@ func newSagaEnv(t *testing.T) *sagaEnv {
 
 	repo := accrepo.NewAccountRepository(accPool)
 	lis := bufconn.Listen(1 << 20)
-	srv, _ := utils.NewGRPCServer()
+	const testToken = "in-process-saga-test"
+	srv, _ := utils.NewGRPCServer(utils.RPCPeer{Token: testToken, Methods: []string{
+		accountpb.AccountService_GetUserAccounts_FullMethodName,
+		accountpb.AccountService_ApplyTransfer_FullMethodName,
+		accountpb.AccountService_ResolveTransfer_FullMethodName,
+	}})
 	accountpb.RegisterAccountServiceServer(srv, accgrpc.NewAccountServer(accservice.NewAccountService(repo, nil, money.Rubles(1000))))
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
 
 	conn, err := grpc.NewClient("passthrough:///bufnet",
 		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) { return lis.DialContext(ctx) }),
-		grpc.WithTransportCredentials(insecure.NewCredentials()))
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithUnaryInterceptor(utils.RPCClientAuth(testToken)))
 	if err != nil {
 		t.Fatal(err)
 	}
